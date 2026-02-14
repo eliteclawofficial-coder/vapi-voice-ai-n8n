@@ -23,7 +23,15 @@ Built for **Elite Systems AI** by Claw 🦞
    - Updates lead status automatically
    - Batch completion summaries
 
-3. **Setup Documentation** (this file)
+3. **Personal Assistant Workflow** (`personal-assistant-workflow.json`) ⭐ NEW
+   - Smart voicemail for individuals
+   - Handles calls when unavailable
+   - Urgency detection (urgent vs regular)
+   - SMS + email notifications
+   - Works for both work & personal calls
+   - Perfect for 9-5 workers with side clients
+
+4. **Setup Documentation** (this file)
    - Step-by-step configuration
    - API credentials guide
    - Vapi assistant templates
