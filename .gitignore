@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.local
+
+# Credentials
+*credentials*.json
+*.key
+
+# N8N exports (if they contain sensitive data)
+# Comment these out if you want to version workflows
+# *-workflow.json
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
