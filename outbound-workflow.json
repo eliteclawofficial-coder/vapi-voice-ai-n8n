@@ -3,6 +3,21 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## \ud83d\udcde Vapi Outbound - Automated Calling\n\n**What this does:**\n- Pulls leads from Google Sheets\n- Calls them automatically during business hours\n- Rate-limited (10 calls/hour = 80/day)\n- Updates lead status after each call\n- Batch summaries via email\n\n**How it works:**\n1. Schedule triggers hourly (9am-5pm Mon-Fri)\n2. Fetch uncalled leads from Google Sheets\n3. Limit to 10 leads (rate limiting)\n4. Call each lead via Vapi\n5. Update sheet status to 'called'\n6. Wait 5 seconds between calls\n\n**Setup checklist:**\n- [ ] Create Google Sheet with leads\n- [ ] Add environment variables\n- [ ] Create Vapi outbound assistant\n- [ ] Test with manual trigger\n- [ ] Activate workflow\n\n**Required ENV vars:**\n```\nVAPI_API_KEY\nVAPI_ASSISTANT_ID\nVAPI_PHONE_NUMBER_ID\nGOOGLE_SHEET_ID\n```",
+        "height": 500,
+        "width": 400
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        100
+      ]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -16,7 +31,10 @@
       "name": "Schedule - Business Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [250, 300],
+      "position": [
+        250,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Triggers every hour during business hours:\n9am-5pm, Monday-Friday\n\nCron: 0 9-17 * * 1-5\n\nAdjust timezone in N8N settings."
     },
@@ -33,7 +51,10 @@
       "name": "Fetch Leads from Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.3,
-      "position": [450, 300],
+      "position": [
+        450,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Pulls leads from Google Sheets.\n\nExpected columns:\nA: Name\nB: Phone\nC: Status (uncalled/called/qualified/unqualified)\nD: Last Called Date\nE: Notes\n\nOR use Airtable/GHL/CSV instead."
     },
@@ -73,7 +94,10 @@
       "name": "Filter: Uncalled Leads Only",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [650, 300],
+      "position": [
+        650,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Only call leads that:\n- Have status = 'uncalled'\n- Have a phone number\n\nSkip already-called leads."
     },
@@ -85,9 +109,12 @@
       "name": "Limit to 10 Calls Per Run",
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
-      "position": [850, 250],
+      "position": [
+        850,
+        250
+      ],
       "notesInFlow": true,
-      "notes": "Batch calls to avoid rate limits.\n\nRuns every hour → 10 calls/hour = 80 calls/day.\n\nAdjust maxItems as needed."
+      "notes": "Batch calls to avoid rate limits.\n\nRuns every hour \u2192 10 calls/hour = 80 calls/day.\n\nAdjust maxItems as needed."
     },
     {
       "parameters": {
@@ -113,7 +140,10 @@
       "name": "Vapi - Initiate Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 250],
+      "position": [
+        1050,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Triggers Vapi to call the lead.\n\nRequires:\n- VAPI_API_KEY\n- VAPI_ASSISTANT_ID (outbound assistant)\n- VAPI_PHONE_NUMBER_ID\n\nCall result will come via webhook (inbound workflow)."
     },
@@ -141,9 +171,12 @@
       "name": "Update Sheet - Mark as Called",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.3,
-      "position": [1250, 250],
+      "position": [
+        1250,
+        250
+      ],
       "notesInFlow": true,
-      "notes": "Update Google Sheets:\n- Status → 'called'\n- Last Called Date → now\n\nPrevents calling the same lead twice."
+      "notes": "Update Google Sheets:\n- Status \u2192 'called'\n- Last Called Date \u2192 now\n\nPrevents calling the same lead twice."
     },
     {
       "parameters": {
@@ -154,14 +187,17 @@
       "name": "Wait 5 Seconds",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
-      "position": [1450, 250],
+      "position": [
+        1450,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Rate limiting: Wait 5s between calls.\n\nPrevents hitting Vapi API limits.\n\nAdjust delay as needed."
     },
     {
       "parameters": {
         "toEmail": "zac@elitesystems.ai",
-        "subject": "📞 Outbound Calling Batch Complete",
+        "subject": "\ud83d\udcde Outbound Calling Batch Complete",
         "emailType": "text",
         "message": "=Outbound calling batch finished.\n\nCalls initiated: {{ $items().length }}\n\nCheck Vapi dashboard for call results.\n\nNext batch: 1 hour"
       },
@@ -169,7 +205,10 @@
       "name": "Email - Batch Summary",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [1650, 250],
+      "position": [
+        1650,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Send summary email after each batch.\n\nOptional - can disable if too spammy."
     },
@@ -197,32 +236,92 @@
       "name": "Vapi - Call with Variables",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 400],
+      "position": [
+        1050,
+        400
+      ],
       "notesInFlow": true,
       "notes": "ALTERNATIVE: Pass custom variables to Vapi.\n\nUse these in your assistant prompt:\n- {{first_name}}\n- {{business_type}}\n\nEnables personalized conversations."
     }
   ],
   "connections": {
     "Schedule - Business Hours": {
-      "main": [[{"node": "Fetch Leads from Google Sheets", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Fetch Leads from Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch Leads from Google Sheets": {
-      "main": [[{"node": "Filter: Uncalled Leads Only", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Filter: Uncalled Leads Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Filter: Uncalled Leads Only": {
-      "main": [[{"node": "Limit to 10 Calls Per Run", "type": "main", "index": 0}], []]
+      "main": [
+        [
+          {
+            "node": "Limit to 10 Calls Per Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
     },
     "Limit to 10 Calls Per Run": {
-      "main": [[{"node": "Vapi - Initiate Call", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Vapi - Initiate Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Vapi - Initiate Call": {
-      "main": [[{"node": "Update Sheet - Mark as Called", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Mark as Called",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Update Sheet - Mark as Called": {
-      "main": [[{"node": "Wait 5 Seconds", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Wait 5 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Wait 5 Seconds": {
-      "main": [[{"node": "Email - Batch Summary", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Email - Batch Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
@@ -231,9 +330,15 @@
   },
   "staticData": null,
   "tags": [
-    {"name": "Vapi"},
-    {"name": "Voice AI"},
-    {"name": "Outbound Calls"}
+    {
+      "name": "Vapi"
+    },
+    {
+      "name": "Voice AI"
+    },
+    {
+      "name": "Outbound Calls"
+    }
   ],
   "triggerCount": 1,
   "updatedAt": "2026-02-14T05:10:00.000Z",

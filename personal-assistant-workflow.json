@@ -3,6 +3,21 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## \ud83d\udcf1 Personal Assistant - Smart Voicemail\n\n**What this does:**\n- Handles calls when you're unavailable\n- Takes messages professionally\n- Detects urgency (urgent = immediate SMS)\n- Works for work + personal calls\n- Filters spam automatically\n\n**How it works:**\n1. Call diverted to Vapi when you don't answer\n2. AI assistant takes message\n3. Determines urgency level\n4. Routes notification:\n   - URGENT \u2192 Immediate SMS\n   - Regular \u2192 Standard notification\n5. Logs to Google Sheets (optional)\n\n**Setup checklist:**\n- [ ] Set up call forwarding to Vapi number\n- [ ] Add environment variables\n- [ ] Create Vapi personal assistant\n- [ ] Test with a real call\n- [ ] Activate workflow\n\n**Required ENV vars:**\n```\nOWNER_PHONE_NUMBER\nOWNER_EMAIL\nTWILIO_ACCOUNT_SID\nTWILIO_AUTH_TOKEN\n```",
+        "height": 520,
+        "width": 400
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        100
+      ]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "vapi-personal-assistant",
         "responseMode": "responseNode",
@@ -12,7 +27,10 @@
       "name": "Webhook - Vapi Personal Call",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [250, 300],
+      "position": [
+        250,
+        300
+      ],
       "webhookId": "vapi-personal-webhook",
       "notesInFlow": true,
       "notes": "Receives calls diverted from personal number.\n\nWebhook URL:\nhttps://your-n8n-domain.com/webhook/vapi-personal-assistant\n\nSet this as your Vapi assistant's server URL."
@@ -44,7 +62,10 @@
       "name": "Filter: Call Ended Only",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [450, 300],
+      "position": [
+        450,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Only process when call ends.\nIgnore call.started events."
     },
@@ -102,7 +123,10 @@
       "name": "Extract Call Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.3,
-      "position": [650, 250],
+      "position": [
+        650,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Parse Vapi webhook:\n- Caller name & phone\n- Message left\n- Urgency level\n- Call type (work/personal)\n- Callback requested?"
     },
@@ -133,7 +157,10 @@
       "name": "Is Call Urgent?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [850, 250],
+      "position": [
+        850,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Route based on urgency:\n- URGENT: Immediate SMS/call\n- NON-URGENT: Standard notification"
     },
@@ -157,7 +184,7 @@
             },
             {
               "name": "Body",
-              "value": "=🚨 URGENT CALL\n\nFrom: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\n\nMessage:\n{{ $json.message_left }}\n\nCall them back ASAP!"
+              "value": "=\ud83d\udea8 URGENT CALL\n\nFrom: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\n\nMessage:\n{{ $json.message_left }}\n\nCall them back ASAP!"
             }
           ]
         },
@@ -167,7 +194,10 @@
       "name": "Send URGENT SMS",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 150],
+      "position": [
+        1050,
+        150
+      ],
       "notesInFlow": true,
       "notes": "Immediate SMS for urgent calls.\n\nSet OWNER_PHONE_NUMBER env var to your mobile."
     },
@@ -191,7 +221,7 @@
             },
             {
               "name": "Body",
-              "value": "=📞 New Voicemail\n\nFrom: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\nType: {{ $json.call_type }}\n\nMessage:\n{{ $json.message_left }}\n\n{{ $json.callback_requested ? '✅ Callback requested' : '❌ No callback needed' }}"
+              "value": "=\ud83d\udcde New Voicemail\n\nFrom: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\nType: {{ $json.call_type }}\n\nMessage:\n{{ $json.message_left }}\n\n{{ $json.callback_requested ? '\u2705 Callback requested' : '\u274c No callback needed' }}"
             }
           ]
         },
@@ -201,14 +231,17 @@
       "name": "Send Regular SMS",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 350],
+      "position": [
+        1050,
+        350
+      ],
       "notesInFlow": true,
       "notes": "Standard notification for non-urgent calls."
     },
     {
       "parameters": {
         "toEmail": "={{ $env.OWNER_EMAIL }}",
-        "subject": "=📞 {{ $json.is_urgent ? 'URGENT' : 'New' }} Voicemail from {{ $json.caller_name }}",
+        "subject": "=\ud83d\udcde {{ $json.is_urgent ? 'URGENT' : 'New' }} Voicemail from {{ $json.caller_name }}",
         "emailType": "text",
         "message": "=You received a {{ $json.is_urgent ? 'URGENT' : 'new' }} voicemail.\n\nCALLER DETAILS:\nName: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\nCall Type: {{ $json.call_type }}\n\nMESSAGE:\n{{ $json.message_left }}\n\nCALLBACK REQUESTED: {{ $json.callback_requested ? 'Yes' : 'No' }}\n\nFULL TRANSCRIPT:\n{{ $json.full_transcript }}\n\n---\nReceived: {{ $now.format('MMMM d, yyyy h:mm a') }}"
       },
@@ -216,7 +249,10 @@
       "name": "Send Email Notification",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [1250, 250],
+      "position": [
+        1250,
+        250
+      ],
       "notesInFlow": true,
       "notes": "Email with full transcript.\n\nSet OWNER_EMAIL env var."
     },
@@ -244,7 +280,10 @@
       "name": "Log to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.3,
-      "position": [1450, 250],
+      "position": [
+        1450,
+        250
+      ],
       "notesInFlow": true,
       "notes": "OPTIONAL: Log all voicemails to Google Sheets.\n\nCreate sheet named 'Voicemails' with columns:\nDate | Caller Name | Phone | Message | Urgent | Call Type | Callback Requested | Status"
     },
@@ -258,38 +297,110 @@
       "name": "Webhook Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1650, 300],
+      "position": [
+        1650,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Send 200 OK to Vapi."
     }
   ],
   "connections": {
     "Webhook - Vapi Personal Call": {
-      "main": [[{"node": "Filter: Call Ended Only", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Filter: Call Ended Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Filter: Call Ended Only": {
-      "main": [[{"node": "Extract Call Data", "type": "main", "index": 0}], []]
+      "main": [
+        [
+          {
+            "node": "Extract Call Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
     },
     "Extract Call Data": {
-      "main": [[{"node": "Is Call Urgent?", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Is Call Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Is Call Urgent?": {
       "main": [
-        [{"node": "Send URGENT SMS", "type": "main", "index": 0}],
-        [{"node": "Send Regular SMS", "type": "main", "index": 0}]
+        [
+          {
+            "node": "Send URGENT SMS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Regular SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Send URGENT SMS": {
-      "main": [[{"node": "Send Email Notification", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Send Regular SMS": {
-      "main": [[{"node": "Send Email Notification", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Send Email Notification": {
-      "main": [[{"node": "Log to Google Sheets", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Log to Google Sheets": {
-      "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
@@ -298,9 +409,15 @@
   },
   "staticData": null,
   "tags": [
-    {"name": "Vapi"},
-    {"name": "Personal Assistant"},
-    {"name": "Smart Voicemail"}
+    {
+      "name": "Vapi"
+    },
+    {
+      "name": "Personal Assistant"
+    },
+    {
+      "name": "Smart Voicemail"
+    }
   ],
   "triggerCount": 1,
   "updatedAt": "2026-02-14T06:40:00.000Z",
