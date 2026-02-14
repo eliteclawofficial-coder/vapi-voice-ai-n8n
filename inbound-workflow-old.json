@@ -1,0 +1,302 @@
+{
+  "name": "Vapi Inbound - Lead Qualification & Booking",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-inbound",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Vapi Inbound Call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "vapi-inbound-webhook",
+      "notesInFlow": true,
+      "notes": "Vapi sends call data here when:\n- Call starts (call.started)\n- Call ends (call.ended)\n- Function called (function-call)\n\nWebhook URL will be:\nhttps://your-n8n-domain.com/webhook/vapi-inbound"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "event-type-check",
+              "leftValue": "={{ $json.message.type }}",
+              "rightValue": "call.ended",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-event-type",
+      "name": "Filter: Call Ended Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [450, 300],
+      "notesInFlow": true,
+      "notes": "Only process when call has ended.\nIgnore call.started and other events."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "extract-caller-name",
+              "name": "caller_name",
+              "value": "={{ $json.message.transcript }}",
+              "type": "string"
+            },
+            {
+              "id": "extract-phone",
+              "name": "caller_phone",
+              "value": "={{ $json.message.customer.number }}",
+              "type": "string"
+            },
+            {
+              "id": "extract-call-duration",
+              "name": "call_duration_seconds",
+              "value": "={{ $json.message.endedReason }}",
+              "type": "number"
+            },
+            {
+              "id": "extract-transcript",
+              "name": "full_transcript",
+              "value": "={{ $json.message.transcript }}",
+              "type": "string"
+            },
+            {
+              "id": "extract-summary",
+              "name": "call_summary",
+              "value": "={{ $json.message.analysis?.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "extract-qualified",
+              "name": "is_qualified",
+              "value": "={{ $json.message.analysis?.successEvaluation === 'success' }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-call-data",
+      "name": "Extract Call Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [650, 250],
+      "notesInFlow": true,
+      "notes": "Parse Vapi webhook payload:\n- Caller info (name, phone)\n- Call metadata (duration, transcript)\n- Qualification status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "qualified-check",
+              "leftValue": "={{ $json.is_qualified }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-qualification",
+      "name": "Is Lead Qualified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [850, 250],
+      "notesInFlow": true,
+      "notes": "Route based on qualification:\n- TRUE: Book appointment + add to CRM\n- FALSE: Add to nurture sequence"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rest.gohighlevel.com/v1/contacts/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "goHighLevelApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"firstName\": \"{{ $json.caller_name.split(' ')[0] }}\",\n  \"lastName\": \"{{ $json.caller_name.split(' ')[1] || '' }}\",\n  \"phone\": \"{{ $json.caller_phone }}\",\n  \"source\": \"Vapi Inbound Call\",\n  \"tags\": [\"qualified-lead\", \"vapi-call\"],\n  \"customFields\": {\n    \"call_transcript\": \"{{ $json.full_transcript }}\",\n    \"call_summary\": \"{{ $json.call_summary }}\",\n    \"call_duration\": \"{{ $json.call_duration_seconds }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "add-to-ghl-qualified",
+      "name": "Add to GHL - Qualified",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 150],
+      "notesInFlow": true,
+      "notes": "Create contact in GoHighLevel CRM:\n- Tag as qualified lead\n- Store transcript & summary\n- Ready for appointment booking"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://rest.gohighlevel.com/v1/contacts/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "goHighLevelApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"firstName\": \"{{ $json.caller_name.split(' ')[0] }}\",\n  \"lastName\": \"{{ $json.caller_name.split(' ')[1] || '' }}\",\n  \"phone\": \"{{ $json.caller_phone }}\",\n  \"source\": \"Vapi Inbound Call\",\n  \"tags\": [\"unqualified-lead\", \"nurture-sequence\"],\n  \"customFields\": {\n    \"call_transcript\": \"{{ $json.full_transcript }}\",\n    \"call_summary\": \"{{ $json.call_summary }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "add-to-ghl-unqualified",
+      "name": "Add to GHL - Nurture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 350],
+      "notesInFlow": true,
+      "notes": "Add unqualified leads to nurture sequence:\n- Tag for follow-up automation\n- Store call data for context"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.calendly.com/scheduled_events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "calendlyApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"event_type\": \"https://api.calendly.com/event_types/YOUR_EVENT_TYPE_UUID\",\n  \"invitee\": {\n    \"name\": \"{{ $json.caller_name }}\",\n    \"email\": \"{{ $json.caller_email || 'noreply@elitesystems.ai' }}\",\n    \"phone\": \"{{ $json.caller_phone }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "book-calendly",
+      "name": "Book Calendly Appointment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 150],
+      "notesInFlow": true,
+      "notes": "OPTIONAL: Auto-book qualified leads\n\nReplace YOUR_EVENT_TYPE_UUID with your Calendly event type.\n\nAlternatively: Send booking link via SMS instead."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/{{ $env.TWILIO_ACCOUNT_SID }}/Messages.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "specifyBody": "urlEncoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $json.caller_phone }}"
+            },
+            {
+              "name": "From",
+              "value": "={{ $env.TWILIO_PHONE_NUMBER }}"
+            },
+            {
+              "name": "Body",
+              "value": "Thanks for calling Elite Systems AI! Here's your booking link: https://calendly.com/elitesystems/strategy-call"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "send-sms-booking",
+      "name": "Send SMS - Booking Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 250],
+      "notesInFlow": true,
+      "notes": "Send SMS with booking link to qualified leads.\n\nRequires Twilio credentials."
+    },
+    {
+      "parameters": {
+        "toEmail": "zac@elitesystems.ai",
+        "subject": "🔥 Qualified Lead from Vapi Call",
+        "emailType": "text",
+        "message": "=New qualified lead from inbound call!\n\nName: {{ $json.caller_name }}\nPhone: {{ $json.caller_phone }}\nDuration: {{ $json.call_duration_seconds }}s\n\nSummary:\n{{ $json.call_summary }}\n\nFull Transcript:\n{{ $json.full_transcript }}\n\n---\nAdded to GHL and sent booking link."
+      },
+      "id": "notify-qualified",
+      "name": "Email - Qualified Lead Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1450, 150],
+      "notesInFlow": true,
+      "notes": "Instant notification when a qualified lead calls.\n\nChange recipient email as needed."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Call processed successfully\" } }}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1650, 300],
+      "notesInFlow": true,
+      "notes": "Send 200 OK back to Vapi to confirm receipt."
+    }
+  ],
+  "connections": {
+    "Webhook - Vapi Inbound Call": {
+      "main": [[{"node": "Filter: Call Ended Only", "type": "main", "index": 0}]]
+    },
+    "Filter: Call Ended Only": {
+      "main": [[{"node": "Extract Call Data", "type": "main", "index": 0}], []]
+    },
+    "Extract Call Data": {
+      "main": [[{"node": "Is Lead Qualified?", "type": "main", "index": 0}]]
+    },
+    "Is Lead Qualified?": {
+      "main": [
+        [{"node": "Add to GHL - Qualified", "type": "main", "index": 0}],
+        [{"node": "Add to GHL - Nurture", "type": "main", "index": 0}]
+      ]
+    },
+    "Add to GHL - Qualified": {
+      "main": [
+        [
+          {"node": "Send SMS - Booking Link", "type": "main", "index": 0},
+          {"node": "Email - Qualified Lead Alert", "type": "main", "index": 0}
+        ]
+      ]
+    },
+    "Send SMS - Booking Link": {
+      "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
+    },
+    "Add to GHL - Nurture": {
+      "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
+    },
+    "Email - Qualified Lead Alert": {
+      "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {"name": "Vapi"},
+    {"name": "Voice AI"},
+    {"name": "Inbound Calls"}
+  ],
+  "triggerCount": 1,
+  "updatedAt": "2026-02-14T05:10:00.000Z",
+  "versionId": "1.0"
+}

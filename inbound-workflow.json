@@ -3,6 +3,31 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## 📞 Vapi Inbound Call Handler\n\n**What this does:**\n- Receives calls from Vapi webhook\n- Auto-qualifies leads based on conversation\n- Books appointments automatically\n- Logs to CRM (GoHighLevel)\n- Sends SMS confirmations\n- Alerts you for hot leads\n\n**How it works:**\n1. Vapi calls your number → AI assistant answers\n2. Call ends → Vapi sends data to this webhook\n3. Lead is qualified automatically\n4. If qualified → Book appointment + SMS + CRM\n5. If not qualified → Add to nurture sequence\n\n**Setup checklist:**\n- [ ] Add webhook URL to Vapi dashboard\n- [ ] Set environment variables (see below)\n- [ ] Create Vapi assistant (use prompt from repo)\n- [ ] Test with a real call\n- [ ] Activate workflow\n\n**Required ENV vars:**\n```\nVAPI_API_KEY\nGHL_API_KEY\nGHL_LOCATION_ID\nTWILIO_ACCOUNT_SID\nTWILIO_AUTH_TOKEN\nTWILIO_PHONE_NUMBER\n```\n\n**Questions?** See README.md in repo",
+        "height": 464,
+        "width": 389
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 80]
+    },
+    {
+      "parameters": {
+        "content": "## 🎯 SECTION 1: Webhook Trigger\n\nReceives call data from Vapi when calls end.\n\n**Configure:**\n1. Copy this webhook URL\n2. Add to Vapi → Phone Numbers → Server URL\n3. Vapi will POST here when calls complete",
+        "height": 222,
+        "width": 332,
+        "color": 4
+      },
+      "id": "sticky-section-1",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 200]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "vapi-inbound",
         "responseMode": "responseNode",
@@ -12,10 +37,23 @@
       "name": "Webhook - Vapi Inbound Call",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [250, 300],
+      "position": [250, 320],
       "webhookId": "vapi-inbound-webhook",
       "notesInFlow": true,
-      "notes": "Vapi sends call data here when:\n- Call starts (call.started)\n- Call ends (call.ended)\n- Function called (function-call)\n\nWebhook URL will be:\nhttps://your-n8n-domain.com/webhook/vapi-inbound"
+      "notes": "✅ CONFIGURE: Add this URL to Vapi dashboard"
+    },
+    {
+      "parameters": {
+        "content": "## 📊 SECTION 2: Parse & Filter\n\nOnly process call.ended events (ignore call.started)",
+        "height": 168,
+        "width": 277,
+        "color": 4
+      },
+      "id": "sticky-section-2",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [400, 240]
     },
     {
       "parameters": {
@@ -44,9 +82,22 @@
       "name": "Filter: Call Ended Only",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [450, 300],
+      "position": [450, 320],
       "notesInFlow": true,
-      "notes": "Only process when call has ended.\nIgnore call.started and other events."
+      "notes": "Filters out call.started events"
+    },
+    {
+      "parameters": {
+        "content": "## 🔍 SECTION 3: Extract Call Data\n\nPulls key info from Vapi webhook:\n- Caller name & phone\n- Call transcript & summary\n- Qualification status",
+        "height": 191,
+        "width": 302,
+        "color": 4
+      },
+      "id": "sticky-section-3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [620, 180]
     },
     {
       "parameters": {
@@ -96,9 +147,22 @@
       "name": "Extract Call Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.3,
-      "position": [650, 250],
+      "position": [650, 300],
       "notesInFlow": true,
-      "notes": "Parse Vapi webhook payload:\n- Caller info (name, phone)\n- Call metadata (duration, transcript)\n- Qualification status"
+      "notes": "Parses Vapi webhook payload"
+    },
+    {
+      "parameters": {
+        "content": "## 🎯 SECTION 4: Route by Qualification\n\nSplits qualified vs unqualified leads",
+        "height": 165,
+        "width": 290,
+        "color": 4
+      },
+      "id": "sticky-section-4",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [820, 200]
     },
     {
       "parameters": {
@@ -127,9 +191,22 @@
       "name": "Is Lead Qualified?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [850, 250],
+      "position": [850, 300],
       "notesInFlow": true,
-      "notes": "Route based on qualification:\n- TRUE: Book appointment + add to CRM\n- FALSE: Add to nurture sequence"
+      "notes": "Routes based on qualification"
+    },
+    {
+      "parameters": {
+        "content": "## ✅ SECTION 5A: Qualified Lead Path\n\n1. Add to CRM as \"qualified-lead\"\n2. Send SMS with booking link\n3. Email alert to you",
+        "height": 198,
+        "width": 312,
+        "color": 5
+      },
+      "id": "sticky-section-5a",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1020, 100]
     },
     {
       "parameters": {
@@ -146,9 +223,22 @@
       "name": "Add to GHL - Qualified",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 150],
+      "position": [1050, 200],
       "notesInFlow": true,
-      "notes": "Create contact in GoHighLevel CRM:\n- Tag as qualified lead\n- Store transcript & summary\n- Ready for appointment booking"
+      "notes": "✅ CONFIGURE: Add GHL API credentials"
+    },
+    {
+      "parameters": {
+        "content": "## ❌ SECTION 5B: Unqualified Lead Path\n\nAdd to nurture sequence for follow-up",
+        "height": 171,
+        "width": 303,
+        "color": 6
+      },
+      "id": "sticky-section-5b",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1020, 360]
     },
     {
       "parameters": {
@@ -165,28 +255,9 @@
       "name": "Add to GHL - Nurture",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1050, 350],
+      "position": [1050, 420],
       "notesInFlow": true,
-      "notes": "Add unqualified leads to nurture sequence:\n- Tag for follow-up automation\n- Store call data for context"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.calendly.com/scheduled_events",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "calendlyApi",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"event_type\": \"https://api.calendly.com/event_types/YOUR_EVENT_TYPE_UUID\",\n  \"invitee\": {\n    \"name\": \"{{ $json.caller_name }}\",\n    \"email\": \"{{ $json.caller_email || 'noreply@elitesystems.ai' }}\",\n    \"phone\": \"{{ $json.caller_phone }}\"\n  }\n}",
-        "options": {}
-      },
-      "id": "book-calendly",
-      "name": "Book Calendly Appointment",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1250, 150],
-      "notesInFlow": true,
-      "notes": "OPTIONAL: Auto-book qualified leads\n\nReplace YOUR_EVENT_TYPE_UUID with your Calendly event type.\n\nAlternatively: Send booking link via SMS instead."
+      "notes": "Tags for nurture automation"
     },
     {
       "parameters": {
@@ -218,9 +289,9 @@
       "name": "Send SMS - Booking Link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1250, 250],
+      "position": [1250, 200],
       "notesInFlow": true,
-      "notes": "Send SMS with booking link to qualified leads.\n\nRequires Twilio credentials."
+      "notes": "✅ CONFIGURE: Update booking link"
     },
     {
       "parameters": {
@@ -233,9 +304,9 @@
       "name": "Email - Qualified Lead Alert",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [1450, 150],
+      "position": [1450, 200],
       "notesInFlow": true,
-      "notes": "Instant notification when a qualified lead calls.\n\nChange recipient email as needed."
+      "notes": "✅ CONFIGURE: Change recipient email"
     },
     {
       "parameters": {
@@ -247,9 +318,7 @@
       "name": "Webhook Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1650, 300],
-      "notesInFlow": true,
-      "notes": "Send 200 OK back to Vapi to confirm receipt."
+      "position": [1650, 300]
     }
   ],
   "connections": {
@@ -269,20 +338,15 @@
       ]
     },
     "Add to GHL - Qualified": {
-      "main": [
-        [
-          {"node": "Send SMS - Booking Link", "type": "main", "index": 0},
-          {"node": "Email - Qualified Lead Alert", "type": "main", "index": 0}
-        ]
-      ]
+      "main": [[{"node": "Send SMS - Booking Link", "type": "main", "index": 0}]]
     },
     "Send SMS - Booking Link": {
+      "main": [[{"node": "Email - Qualified Lead Alert", "type": "main", "index": 0}]]
+    },
+    "Email - Qualified Lead Alert": {
       "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
     },
     "Add to GHL - Nurture": {
-      "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
-    },
-    "Email - Qualified Lead Alert": {
       "main": [[{"node": "Webhook Response", "type": "main", "index": 0}]]
     }
   },
@@ -297,6 +361,6 @@
     {"name": "Inbound Calls"}
   ],
   "triggerCount": 1,
-  "updatedAt": "2026-02-14T05:10:00.000Z",
-  "versionId": "1.0"
+  "updatedAt": "2026-02-14T09:56:00.000Z",
+  "versionId": "2.0"
 }
